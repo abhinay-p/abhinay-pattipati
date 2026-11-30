@@ -30,7 +30,8 @@ const columns = () => (wide.matches ? 6 : medium.matches ? 4 : 3);
 const between = (lo, hi) => lo + Math.random() * (hi - lo);
 
 // The shade behind the strips (css/photo.css); kept when the sheet is redrawn.
-const light = gallery.querySelector(".light");
+// Made here if the page doesn't have it (an older cached gallery.html).
+const light = gallery.querySelector(".light") ?? el("div", { class: "light", "data-wash": "", "aria-hidden": "true" });
 
 function draw() {
   const cols = columns();

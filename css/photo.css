@@ -219,6 +219,7 @@ a { color: inherit; text-decoration: none; }
    it is dense: a near-black brown. Decorative, and hidden from screen readers
    (each frame's button already names its film stock). */
 .cell[data-stock]::after {
+  content: attr(data-stock) "  ▸";        /* browsers without alt text for content */
   content: attr(data-stock) "  ▸" / "";
   position: absolute; left: 6%; right: 2%; top: 0; overflow: hidden; white-space: nowrap;
   font: 600 8px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .14em; text-transform: uppercase;

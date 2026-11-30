@@ -17,9 +17,9 @@ export function ambient(photo) {
   if (!colors || colors.join() === showing) return;
   showing = colors.join();
   const a = tint(colors[0]), b = tint(colors[1]);
-  // The two colors don't inherit (so a fade restyles one element, not the
-  // page), so anything else drawn with them, like the Gallery's shade behind
-  // its strips, carries data-wash and gets them too.
+  // The two colors don't inherit, so a fade restyles one element rather than
+  // the whole page. Anything else drawn with them, like the Gallery's shade
+  // behind its strips, carries data-wash and gets them too.
   for (const node of [document.body, ...document.querySelectorAll("[data-wash]")]) {
     node.style.setProperty("--wash-a", a);
     node.style.setProperty("--wash-b", b);
