@@ -4,7 +4,7 @@ import { createViewer, altText } from "./viewer.js";
 import { mixRolls, byStock } from "./order.js";
 import { copyFor, SHARP, tone, whenLoaded } from "./image.js";
 import { fromHash, nameOf, write, FULL } from "./placing.js";
-import { ambient } from "./ambient.js";
+import { ambient, onWash } from "./ambient.js";
 
 const gallery = document.getElementById("gallery");
 const loupe = document.getElementById("loupe");
@@ -31,7 +31,21 @@ const between = (lo, hi) => lo + Math.random() * (hi - lo);
 
 // The shade behind the strips (css/photo.css); kept when the sheet is redrawn.
 // Made here if the page doesn't have it (an older cached gallery.html).
-const light = gallery.querySelector(".light") ?? el("div", { class: "light", "data-wash": "", "aria-hidden": "true" });
+const light = gallery.querySelector(".light") ?? el("div", { class: "light", "aria-hidden": "true" });
+// It takes on the page's colors by crossfading two washes: only their opacity
+// animates, so the shade, which every film base blends with, is never redrawn
+// mid-fade (fading the colors themselves dropped frames while scrolling).
+const washes = [el("div", { class: "wash" }), el("div", { class: "wash" })];
+light.append(...washes);
+let front = 0;
+onWash((a, b) => {
+  const next = washes[1 - front];
+  next.style.setProperty("--a", a);
+  next.style.setProperty("--b", b);
+  next.classList.add("on");
+  washes[front].classList.remove("on");
+  front = 1 - front;
+});
 
 function draw() {
   const cols = columns();

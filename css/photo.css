@@ -133,19 +133,20 @@ a { color: inherit; text-decoration: none; }
   scrollbar-width: thin; scrollbar-color: var(--line) transparent;
 }
 .gallery:focus-visible { outline: none; }
-/* The shade: the same wash and grain as every other page (js/ambient.js
-   colors this element too, so it fades between photos), over a cream a step
-   darker than --bg so the sunlight has something to stand out from. It is
-   opaque because the film base multiplies with it. On its own it gives
-   --ink-2 4.71:1, and the wash's floor keeps the lowest at 4.60:1. */
-.light {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+/* The shade: grain over a cream a step darker than --bg, so the sunlight has
+   something to stand out from, under the same photo-colored wash as every
+   other page. It is opaque because the film base multiplies with it. On its
+   own it gives --ink-2 4.71:1, and the wash's floor keeps the lowest at
+   4.60:1 (4.59:1 midway through a fade). gallery.js crossfades two washes in
+   it as the photo changes. */
+.light { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--grain), #e3dbce; }
+.light > .wash {
+  position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease;
   background:
-    radial-gradient(ellipse 60% 85% at 28% 45%, var(--wash-a), transparent 75%),
-    radial-gradient(ellipse 60% 85% at 74% 58%, var(--wash-b), transparent 75%),
-    var(--grain), #e3dbce;
-  transition: --wash-a .9s ease, --wash-b .9s ease;
+    radial-gradient(ellipse 60% 85% at 28% 45%, var(--a), transparent 75%),
+    radial-gradient(ellipse 60% 85% at 74% 58%, var(--b), transparent 75%);
 }
+.light > .wash.on { opacity: 1; }
 /* The sunlight: parallel shafts running down and to the right at 50° below
    level, soft at their edges and fading away from the window. Overlay with a
    warm color above mid-gray lifts mid tones a lot and light ones a little, so
@@ -191,7 +192,9 @@ a { color: inherit; text-decoration: none; }
   transform: translateX(var(--shift, 0px)) rotate(var(--tilt, 0deg));
 }
 .filmbase { z-index: 0; pointer-events: none; mix-blend-mode: multiply; }
-.filmstrip { z-index: 2; }
+/* Its own layer, so a thumbnail arriving mid-scroll redraws only its strip and
+   not the blended sheet around it (that dropped frames on the first scroll). */
+.filmstrip { z-index: 2; will-change: transform; }
 /* A processed color negative's clear base, measured on a light-box photo: it
    passes about 80% of the red, 41% of the green and 28% of the blue. The art
    (images/film-art, drawn in Illustrator) adds faint mottling and the denser

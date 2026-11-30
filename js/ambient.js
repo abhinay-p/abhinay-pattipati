@@ -17,14 +17,15 @@ export function ambient(photo) {
   if (!colors || colors.join() === showing) return;
   showing = colors.join();
   const a = tint(colors[0]), b = tint(colors[1]);
-  // The two colors don't inherit, so a fade restyles one element rather than
-  // the whole page. Anything else drawn with them, like the Gallery's shade
-  // behind its strips, carries data-wash and gets them too.
-  for (const node of [document.body, ...document.querySelectorAll("[data-wash]")]) {
-    node.style.setProperty("--wash-a", a);
-    node.style.setProperty("--wash-b", b);
-  }
+  document.body.style.setProperty("--wash-a", a);
+  document.body.style.setProperty("--wash-b", b);
+  for (const fn of listeners) fn(a, b);
 }
+
+// For anything else drawn in the page's colors, like the Gallery's shade
+// behind its strips: called with the two tints whenever they change.
+const listeners = [];
+export const onWash = (fn) => listeners.push(fn);
 
 // A photo color as a light tint of the same hue.
 export function tint(hex) {
