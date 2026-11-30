@@ -122,35 +122,111 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------------- Gallery: contact sheet ----------------
-   Every photo printed on one contact sheet: rows of dark film strips with
-   sprocket holes and frame numbers, sitting on the cream "paper". */
+   Every photo on one contact sheet: rows of developed color negative strips,
+   orange, with sprocket holes and edge printing, lying in a room in soft
+   shade while still shafts of sunlight fall across them from the upper left.
+   Back to front inside the gallery: the shade (.light), each strip's film
+   base, the shafts (::after), then the photos. */
 .gallery {
   position: fixed; inset: var(--bar) 0 0; overflow-y: auto; overscroll-behavior-y: contain;
   padding: calc(var(--pad) * .5) var(--pad) calc(var(--pad) * 2);
   scrollbar-width: thin; scrollbar-color: var(--line) transparent;
 }
 .gallery:focus-visible { outline: none; }
+/* The shade: the same wash and grain as every other page (js/ambient.js
+   colors this element too, so it fades between photos), over a cream a step
+   darker than --bg so the sunlight has something to stand out from. It is
+   opaque because the film base multiplies with it. On its own it gives
+   --ink-2 4.71:1, and the wash's floor keeps the lowest at 4.60:1. */
+.light {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 85% at 28% 45%, var(--wash-a), transparent 75%),
+    radial-gradient(ellipse 60% 85% at 74% 58%, var(--wash-b), transparent 75%),
+    var(--grain), #e3dbce;
+  transition: --wash-a .9s ease, --wash-b .9s ease;
+}
+/* The sunlight: parallel shafts running down and to the right at 50° below
+   level, soft at their edges and fading away from the window. Overlay with a
+   warm color above mid-gray lifts mid tones a lot and light ones a little, so
+   the orange base glows where a shaft crosses it while the page only warms;
+   it never darkens, so text inside a shaft keeps at least its contrast in the
+   shade. The photos sit above it and are not tinted. Nothing moves. */
+.gallery::after {
+  content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  mix-blend-mode: overlay;
+  --sun: 230 204 158;
+  background:
+    radial-gradient(ellipse 45% 40% at 0 0, rgb(var(--sun) / .8), transparent 75%),
+    linear-gradient(50deg,
+      transparent 14%,   rgb(var(--sun) / .6) 16%,   rgb(var(--sun) / .6) 18%,   transparent 20%,
+      transparent 23.5%, rgb(var(--sun)) 27.2%,       rgb(var(--sun)) 30.8%,       transparent 34.5%,
+      transparent 38.2%, rgb(var(--sun) / .65) 39.4%, rgb(var(--sun) / .65) 40.6%, transparent 41.8%,
+      transparent 47.5%, rgb(var(--sun)) 50.5%,       rgb(var(--sun)) 53.5%,       transparent 56.5%,
+      transparent 61.8%, rgb(var(--sun) / .65) 63.2%, rgb(var(--sun) / .65) 64.8%, transparent 66.2%,
+      transparent 72.5%, rgb(var(--sun) / .8) 74.8%,  rgb(var(--sun) / .8) 77.2%,  transparent 79.5%);
+  -webkit-mask: linear-gradient(140deg, #000 15%, rgb(0 0 0 / .4) 95%);
+          mask: linear-gradient(140deg, #000 15%, rgb(0 0 0 / .4) 95%);
+}
 .roll { max-width: 1280px; margin: calc(var(--pad) * .5) auto 0; }
-.sheet { display: flex; flex-direction: column; gap: 14px; --film: #1a1917; }
-/* Each strip is laid down by hand: gallery.js gives it a slight random tilt
-   and sideways shift. --cols is set from the window width (6 / 4 / 3). */
-.filmstrip {
+.sheet { display: flex; flex-direction: column; gap: 26px; }
+
+/* The strip, in 35mm proportions: a frame and its gap are 38 units wide, the
+   picture 36 x 24, the edges above and below it 5.5 units each, with eight
+   sprocket holes a frame (masks below, in a 475 x 550 tile per hole). */
+:root {
+  --hole-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 475 550' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H475V550H0Z M128 200h219a30 30 0 0 1 30 30v138a30 30 0 0 1-30 30h-219a30 30 0 0 1-30-30v-138a30 30 0 0 1 30-30Z'/%3E%3C/svg%3E");
+  --hole-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 475 550' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H475V550H0Z M128 152h219a30 30 0 0 1 30 30v138a30 30 0 0 1-30 30h-219a30 30 0 0 1-30-30v-138a30 30 0 0 1 30-30Z'/%3E%3C/svg%3E");
+  --holes: var(--hole-top) 0 0 / 12.5% 15.71% repeat-x, var(--hole-bottom) 0 100% / 12.5% 15.71% repeat-x, linear-gradient(#000, #000) 0 50% / 100% 68.58% no-repeat;
+}
+/* Each strip is drawn twice (gallery.js): behind, the film base, which
+   multiplies with the light behind it the way a negative filters light; in
+   front, the photos and edge printing. Both get the same slight random tilt
+   and sideways shift, as if laid down by hand. --cols is 6 / 4 / 3. */
+.pair { display: grid; }
+.pair > * { grid-area: 1 / 1; }
+.filmstrip, .filmbase {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr);
   transform: translateX(var(--shift, 0px)) rotate(var(--tilt, 0deg));
 }
-.cell { position: relative; background: var(--film); padding: 20px 4px 24px; }
-/* Sprocket holes along the top and bottom of each strip. */
-.cell::before, .cell::after {
-  content: ""; position: absolute; left: 0; right: 0; height: 6px;
-  background: repeating-linear-gradient(90deg, transparent 0 5px, #4a463f 5px 11px, transparent 11px 16px);
-  opacity: .7;
+.filmbase { z-index: 0; pointer-events: none; mix-blend-mode: multiply; }
+.filmstrip { z-index: 2; }
+/* A processed color negative's clear base, measured on a light-box photo: it
+   passes about 80% of the red, 41% of the green and 28% of the blue. The art
+   (images/film-art, drawn in Illustrator) adds faint mottling and the denser
+   cut edges, across four frames so neighbors don't repeat. */
+.filmbase i {
+  display: block; padding: 14.47% 2.63%;
+  background: url("../images/film-art/film-base-texture.webp") var(--tex, 0%) 0 / 400% 100% no-repeat, var(--grain), rgb(204 105 72);
+  -webkit-mask: var(--holes);
+          mask: var(--holes);
 }
-.cell::before { top: 7px; }
-.cell::after { bottom: 7px; }
+.filmbase i:nth-child(4n+2) { --tex: 33.333%; }
+.filmbase i:nth-child(4n+3) { --tex: 66.667%; }
+.filmbase i:nth-child(4n) { --tex: 100%; }
+.filmbase i::before { content: ""; display: block; aspect-ratio: 3 / 2; }
+.cell { position: relative; padding: 14.47% 2.63%; }
+/* Light bleeding round each hole and over both cut edges, and the edge
+   printing's code track and half-frame arrows (Illustrator art). It runs 2
+   units past each cut edge, which is 2/35 of the strip's height. */
+.cell::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -5.714%; bottom: -5.714%;
+  background: url("../images/film-art/film-overlay.webp") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+/* Edge printing is exposed into the film at the factory, so after developing
+   it is dense: a near-black brown. Decorative, and hidden from screen readers
+   (each frame's button already names its film stock). */
+.cell[data-stock]::after {
+  content: attr(data-stock) "  ▸" / "";
+  position: absolute; left: 6%; right: 2%; top: 0; overflow: hidden; white-space: nowrap;
+  font: 600 8px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .14em; text-transform: uppercase;
+  color: rgb(70 22 8 / .9); padding-top: 1.6%; pointer-events: none;
+}
 .neg {
   all: unset; box-sizing: border-box; display: grid; place-items: center; width: 100%;
-  aspect-ratio: 3 / 2; background: #0e0d0c; cursor: zoom-in;
+  aspect-ratio: 3 / 2; position: relative; z-index: 1; background: rgba(20, 12, 6, .55); cursor: zoom-in;
 }
 /* Until its thumbnail arrives, a frame shows the photo's own colors, turned
    along with a vertical photo. */
@@ -167,11 +243,15 @@ a { color: inherit; text-decoration: none; }
   transform: translate(-50%, -50%) rotate(-90deg);
 }
 .neg:hover img { filter: brightness(1.12); }
-.neg:focus-visible { outline: 1px solid var(--bg); outline-offset: 2px; }
+/* Cream inside dark, so one of the two stands out against the orange base
+   whether it lies in shade or in a shaft of sunlight. */
+.neg:focus-visible { outline: 2px solid #fbf8f2; outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
+/* The frame number and its half-frame mark ("12 ▸12A"), printed like the stock name. */
 .num {
-  position: absolute; left: 8px; bottom: 0; line-height: 24px;
-  font: 10px/24px ui-monospace, "SF Mono", Menlo, monospace; color: #9b9282; letter-spacing: .06em;
+  position: absolute; left: 6%; bottom: 0; z-index: 1; padding-bottom: 1.4%; line-height: 1; pointer-events: none;
+  font: 600 8px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; color: rgb(70 22 8 / .9);
 }
+.num::after { content: "  ▸" attr(data-a); }
 
 /* Toolbar: a small pill at the bottom that grows on hover (or tap) into the
    order and film-stock filters. */

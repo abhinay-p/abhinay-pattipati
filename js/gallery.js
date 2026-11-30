@@ -29,11 +29,14 @@ const columns = () => (wide.matches ? 6 : medium.matches ? 4 : 3);
 // tilt and sideways shift, new on every visit (and every re-sort).
 const between = (lo, hi) => lo + Math.random() * (hi - lo);
 
+// The shade behind the strips (css/photo.css); kept when the sheet is redrawn.
+const light = gallery.querySelector(".light");
+
 function draw() {
   const cols = columns();
   const strips = [];
   for (let s = 0; s < photos.length; s += cols) strips.push(photos.slice(s, s + cols).map((p, k) => [p, s + k]));
-  gallery.replaceChildren(
+  gallery.replaceChildren(light,
     el("section", { class: "roll", "aria-label": `${photos.length} frames` },
       el("div", { class: "sheet" }, strips.map((strip) => {
         const ol = el("ol", { class: "filmstrip", start: strip[0][1] + 1 }, strip.map(([p, i]) => {
@@ -43,12 +46,16 @@ function draw() {
           const neg = el("button", { type: "button", class: p.height > p.width ? "neg portrait" : "neg", style: tone(p), "data-i": i, onclick: () => open(i), "aria-label": labelFor(i) }, img);
           whenLoaded(img, () => neg.classList.add("loaded"));
           if (picks.has(nameOf(p))) mark(neg);
-          return el("li", { class: "cell" }, neg,
-            el("span", { class: "num", "aria-hidden": "true" }, String(i + 1)));
+          // The stock name and frame numbers are printed along the edges, as on film.
+          return el("li", { class: "cell", "data-stock": p.stock || null }, neg,
+            el("span", { class: "num", "aria-hidden": "true", "data-a": `${i + 1}A` }, String(i + 1)));
         }));
         const shift = Math.min(10, innerWidth * 0.012);
         ol.style.cssText = `--cols:${cols};--tilt:${between(-0.45, 0.45).toFixed(2)}deg;--shift:${between(-shift, shift).toFixed(1)}px`;
-        return ol;
+        // Its film base, a separate layer behind it: the base multiplies with
+        // the light behind it, and the photos in front must not.
+        const base = el("div", { class: "filmbase", "aria-hidden": "true", style: ol.style.cssText }, strip.map(() => el("i")));
+        return el("div", { class: "pair" }, base, ol);
       }))));
 }
 // Re-cut the strips when the window crosses a column breakpoint.
@@ -265,5 +272,5 @@ try {
     },
   });
 } catch (err) {
-  gallery.replaceChildren(el("p", { class: "empty" }, `${err.message}. Run npm run photos to generate it.`));
+  gallery.replaceChildren(light, el("p", { class: "empty" }, `${err.message}. Run npm run photos to generate it.`));
 }

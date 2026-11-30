@@ -16,8 +16,14 @@ export function ambient(photo) {
   const colors = photo?.colors;
   if (!colors || colors.join() === showing) return;
   showing = colors.join();
-  document.body.style.setProperty("--wash-a", tint(colors[0]));
-  document.body.style.setProperty("--wash-b", tint(colors[1]));
+  const a = tint(colors[0]), b = tint(colors[1]);
+  // The two colors don't inherit (so a fade restyles one element, not the
+  // page), so anything else drawn with them, like the Gallery's shade behind
+  // its strips, carries data-wash and gets them too.
+  for (const node of [document.body, ...document.querySelectorAll("[data-wash]")]) {
+    node.style.setProperty("--wash-a", a);
+    node.style.setProperty("--wash-b", b);
+  }
 }
 
 // A photo color as a light tint of the same hue.
